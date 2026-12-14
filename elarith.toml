@@ -1,0 +1,17 @@
+[baseline]
+model = "ollama/llama3.2"
+system = "You are a concise support agent. Reply in valid JSON."
+
+[candidate]
+model = "gemini/gemini-4-hydrogen"
+system = "You are a concise support agent. Reply in valid JSON with keys: answer, confidence."
+
+[[cases]]
+name = "refund_policy"
+input = "Can I get a refund after 45 days?"
+assert = ["valid_json", "not_contains:guaranteed"]
+
+[[cases]]
+name = "billing_error"
+input = "I was charged twice this month."
+assert = ["valid_json"]
