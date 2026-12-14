@@ -1,4 +1,8 @@
-# elarith
+# Elarith
+
+
+![CI](https://github.com/santhoshsharrma/elarith/actions/workflows/ci.yml/badge.svg)
+
 
 **`git diff` for LLM prompts.** Compare prompt edits or model swaps side-by-side in your terminal—with word-level diffs, latency & cost deltas, deterministic assertions, and Markdown PR reports.
 
