@@ -30,3 +30,28 @@ def test_unknown_rule_fails():
     res = evaluate_assertions("hello", ["regex:^hi$"])[0]
     assert res.passed is False
     assert "Unknown" in res.reason
+
+
+def test_json_keys_passes_when_all_keys_present():
+    res = evaluate_assertions(
+        '{"answer": "yes", "confidence": 0.9}', ["json_keys:answer,confidence"]
+    )[0]
+    assert res.passed is True
+
+
+def test_json_keys_missing_key_fails():
+    res = evaluate_assertions('{"answer": "yes"}', ["json_keys:answer,confidence"])[0]
+    assert res.passed is False
+    assert "confidence" in res.reason
+
+
+def test_json_keys_array_fails():
+    res = evaluate_assertions('["answer", "confidence"]', ["json_keys:answer,confidence"])[0]
+    assert res.passed is False
+    assert res.reason != ""
+
+
+def test_json_keys_invalid_json_fails():
+    res = evaluate_assertions("not json at all", ["json_keys:answer,confidence"])[0]
+    assert res.passed is False
+    assert res.reason != ""
