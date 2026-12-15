@@ -3,6 +3,7 @@ from pathlib import Path
 import typer
 from rich.console import Console
 from elarith.config import load_config
+from elarith.demo import build_demo_suite
 from elarith.renderer import export_markdown, render_results
 from elarith.runner import run_suite
 
@@ -45,18 +46,27 @@ def init(
 def run(
     config: Path = typer.Option(Path("elarith.toml"), "--config", "-c", help="Path to config file"),
     export: Path | None = typer.Option(None, "--export", "-e", help="Export Markdown report"),
+    demo: bool = typer.Option(False, "--demo", help="Run offline sample comparison without API keys"),
 ) -> None:
     """Run baseline vs. candidate prompts and display side-by-side diffs."""
-    try:
-        cfg = load_config(config)
-    except Exception as exc:
-        console.print(f"[red]Config error:[/red] {exc}")
-        raise typer.Exit(code=2)
+    if demo:
+        suite = build_demo_suite()
+        base_model = suite.base_model
+        cand_model = suite.cand_model
+        results = suite.results
+    else:
+        try:
+            cfg = load_config(config)
+        except Exception as exc:
+            console.print(f"[red]Config error:[/red] {exc}")
+            raise typer.Exit(code=2)
 
-    with console.status("[bold cyan]Running prompts in parallel...[/bold cyan]"):
-        results = asyncio.run(run_suite(cfg))
+        with console.status("[bold cyan]Running prompts in parallel...[/bold cyan]"):
+            results = asyncio.run(run_suite(cfg))
+        base_model = cfg.baseline.model
+        cand_model = cfg.candidate.model
 
-    render_results(results, cfg.baseline.model, cfg.candidate.model)
+    render_results(results, base_model, cand_model)
 
     if export:
         export_markdown(results, export)
