@@ -3,7 +3,7 @@ from pathlib import Path
 from rich.console import Console
 from rich.table import Table
 from rich.text import Text
-from elarith.runner import CaseDiffResult
+from elarith.runner import CaseDiffResult, RunOutput
 
 console = Console()
 
@@ -29,6 +29,31 @@ def _build_diff_texts(base: str, cand: str) -> tuple[Text, Text]:
         elif tag == "insert":
             right.append(c_seg + " ", style="bold green on #123b1c")
     return left, right
+
+
+def _format_cost_delta(delta: float) -> str:
+    sign = "-" if delta < 0 else "+"
+    return f"{sign}${abs(delta):.6f}"
+
+
+def _format_status(output: RunOutput, *, rich: bool) -> str:
+    if output.error:
+        return "[red]FAIL[/red] [dim](error)[/dim]" if rich else "ERROR"
+    if output.passed:
+        return "[green]PASS[/green]" if rich else "PASS"
+
+    failed = [
+        getattr(a, "rule", None)
+        or getattr(a, "name", None)
+        or getattr(a, "assertion", None)
+        or str(a)
+        for a in output.assertions
+        if not a.passed
+    ]
+    reasons = ", ".join(failed)
+    if rich:
+        return f"[red]FAIL[/red] [dim]({reasons})[/dim]" if reasons else "[red]FAIL[/red]"
+    return f"FAIL ({reasons})" if reasons else "FAIL"
 
 
 def render_results(results: list[CaseDiffResult], base_model: str, cand_model: str) -> None:
@@ -59,8 +84,8 @@ def render_results(results: list[CaseDiffResult], base_model: str, cand_model: s
     summary.add_column("Cost Δ", justify="right")
 
     for res in results:
-        b_status = "[green]PASS[/green]" if res.baseline.passed else "[red]FAIL[/red]"
-        c_status = "[green]PASS[/green]" if res.candidate.passed else "[red]FAIL[/red]"
+        b_status = _format_status(res.baseline, rich=True)
+        c_status = _format_status(res.candidate, rich=True)
         lat_delta = res.candidate.latency_ms - res.baseline.latency_ms
         cost_delta = res.candidate.cost_usd - res.baseline.cost_usd
         lat_color = "green" if lat_delta <= 0 else "yellow"
@@ -71,7 +96,7 @@ def render_results(results: list[CaseDiffResult], base_model: str, cand_model: s
             b_status,
             c_status,
             f"[{lat_color}]{lat_delta:+.0f} ms[/{lat_color}]",
-            f"[{cost_color}]{cost_delta:+.6f}[/{cost_color}]",
+            f"[{cost_color}]{_format_cost_delta(cost_delta)}[/{cost_color}]",
         )
 
     console.print(summary)
@@ -84,9 +109,9 @@ def export_markdown(results: list[CaseDiffResult], path: Path) -> None:
         "| :--- | :---: | :---: | :---: | :---: |",
     ]
     for res in results:
-        b = "PASS" if res.baseline.passed else "FAIL"
-        c = "PASS" if res.candidate.passed else "FAIL"
+        b = _format_status(res.baseline, rich=False)
+        c = _format_status(res.candidate, rich=False)
         lat = f"{res.candidate.latency_ms - res.baseline.latency_ms:+.0f} ms"
-        cost = f"${res.candidate.cost_usd - res.baseline.cost_usd:+.6f}"
+        cost = _format_cost_delta(res.candidate.cost_usd - res.baseline.cost_usd)
         lines.append(f"| `{res.case.name}` | {b} | {c} | {lat} | {cost} |")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")

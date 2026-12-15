@@ -1,6 +1,6 @@
 from pathlib import Path
 import tomllib
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TargetConfig(BaseModel):
@@ -11,6 +11,8 @@ class TargetConfig(BaseModel):
 
 class TestCase(BaseModel):
     __test__ = False
+    model_config = ConfigDict(populate_by_name=True)
+
     name: str
     input: str
     assertions: list[str] = Field(default_factory=list, alias="assert")

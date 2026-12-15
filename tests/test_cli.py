@@ -48,4 +48,4 @@ input = "hi"
 
     assert result.exit_code == 1
     assert report_file.exists()
-    assert "| `t1` | PASS | FAIL |" in report_file.read_text(encoding="utf-8")
+    assert "| `t1` | PASS | ERROR |" in report_file.read_text(encoding="utf-8")
