@@ -1,75 +1,77 @@
+<div align="center">
+
 # Elarith
 
-[![CI](https://github.com/santhoshsharrma/elarith/actions/workflows/ci.yml/badge.svg)](https://github.com/santhoshsharrma/elarith/actions/workflows/ci.yml)
-[![PyPI version](https://img.shields.io/pypi/v/elarith.svg)](https://pypi.org/project/elarith/)
+**`git diff` for LLM prompts.**
+Compare outputs, latency, and cost side by side in your terminal, and fail CI when a prompt change regresses.
+
+[![PyPI](https://img.shields.io/pypi/v/elarith.svg)](https://pypi.org/project/elarith/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![CI](https://github.com/santhoshsharrma/elarith/actions/workflows/ci.yml/badge.svg)](https://github.com/santhoshsharrma/elarith/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/santhoshsharrma/elarith/blob/main/LICENSE)
 
-**`git diff` for LLM prompts — compare outputs, latency, and cost side by side in your terminal.**
+<img src="https://raw.githubusercontent.com/santhoshsharrma/elarith/main/assets/demo.png" alt="Elarith side-by-side terminal diff" width="900">
 
-Try it in 5 seconds with zero API keys:
+</div>
+
+---
+
+## Try it in 5 seconds
+
+No install, no API keys:
 
 ```bash
 uvx elarith run --demo
 ```
 
-![Elarith side-by-side terminal diff](assets/demo.png)
+The demo runs a bundled sample suite through the real assertion, diff, and export pipeline. The baseline fails (it promises a "guaranteed" refund and replies in plain text instead of JSON); the candidate passes.
 
----
+## Why Elarith
 
-## Why Elarith?
+Edit a system prompt or swap a model and things break quietly: JSON formatting drifts, latency doubles, an answer starts promising things it shouldn't. Pasting into a chat UI and eyeballing it doesn't catch that.
 
-Editing a system prompt or swapping models shouldn't mean copy-pasting into a chat UI and guessing if things improved. Small prompt tweaks routinely break JSON formatting, double latency, or introduce subtle hallucinations.
+Elarith runs the same test cases against a **baseline** and a **candidate** in parallel, using any provider supported by [LiteLLM](https://docs.litellm.ai/) (OpenAI, Anthropic, Gemini, Ollama, and more). You get:
 
-`elarith` runs your **baseline** and **candidate** prompts in parallel across any provider supported by [LiteLLM](https://docs.litellm.ai/) (OpenAI, Gemini, Anthropic, Ollama, and more), highlights word-level output diffs in your terminal, checks deterministic assertions, and exits non-zero on regressions so you can wire it straight into CI.
+- **Word-level output diffs**, side by side
+- **Deterministic assertions** on every output (no LLM-as-judge, so results are reproducible and free)
+- **Latency and cost deltas** per case
+- **A non-zero exit code** when the candidate fails, so CI can block the merge
+- **A Markdown report** you can paste into a PR
 
----
-
-## Quick Start
-
-### 1. Try the Offline Demo (No Setup)
-
-See the word-level diff table, latency/cost deltas, and Markdown report export immediately:
+## Install
 
 ```bash
-uvx elarith run --demo
-uvx elarith run --demo --export report.md
-```
-
-### 2. Install
-
-Run on demand with `uvx`, or install globally as a CLI tool:
-
-```bash
-# Recommended: install globally with uv
+# recommended
 uv tool install elarith
 
-# Or install with pip
+# or
 pip install elarith
+
+# or run without installing
+uvx elarith --help
 ```
 
-*(If `elarith` isn't on your `PATH` after `uv tool install`, run `uv tool update-shell` and restart your shell.)*
+Requires Python 3.11+. If `elarith` isn't found after `uv tool install`, run `uv tool update-shell` and restart your shell.
 
-### 3. Scaffold & Run Your Own Suite
+## Quickstart
 
 ```bash
-# Create a starter elarith.toml
+# 1. Create a starter config
 elarith init
 
-# Export your provider key (or use a local Ollama model)
+# 2. Set your provider key (or use a local Ollama model)
 export OPENAI_API_KEY="sk-..."
 
-# Run baseline vs. candidate in parallel
+# 3. Run baseline vs. candidate
 elarith run
 
-# Export a Markdown summary for a PR or review
+# 4. Export a Markdown report for a PR
 elarith run --export report.md
 ```
 
----
+## Configuration
 
-## Configuration (`elarith.toml`)
-
-`elarith init` generates a ready-to-edit `elarith.toml`:
+`elarith init` writes an `elarith.toml` like this:
 
 ```toml
 concurrency = 5
@@ -95,81 +97,107 @@ input = "I was charged twice this month."
 assert = ["valid_json"]
 ```
 
-### Config Reference
-
 | Key | Scope | Required | Default | Description |
 | :--- | :--- | :---: | :---: | :--- |
-| `concurrency` | Top-level | No | `5` | Max concurrent LLM requests via `asyncio.Semaphore`. |
-| `model` | `[baseline]` / `[candidate]` | Yes | — | Any LiteLLM model string (e.g., `openai/gpt-4o`, `gemini/gemini-2.5-flash`, `ollama/llama3.2`). |
-| `system` | `[baseline]` / `[candidate]` | No | `""` | System prompt sent before each test case. |
-| `temperature` | `[baseline]` / `[candidate]` | No | `None` | Sampling temperature passed to the provider. |
-| `name` | `[[cases]]` | Yes | — | Case identifier shown in diff headers and summary tables. |
-| `input` | `[[cases]]` | Yes | — | User prompt sent to both baseline and candidate. |
-| `assert` | `[[cases]]` | No | `[]` | List of deterministic assertions evaluated on both outputs. |
+| `concurrency` | top-level | No | `5` | Max concurrent LLM requests. |
+| `model` | `[baseline]`, `[candidate]` | Yes | | Any LiteLLM model string, e.g. `openai/gpt-4o`, `gemini/gemini-2.5-flash`, `ollama/llama3.2`. |
+| `system` | `[baseline]`, `[candidate]` | No | `""` | System prompt sent before each case. |
+| `temperature` | `[baseline]`, `[candidate]` | No | unset | Sampling temperature passed to the provider. |
+| `name` | `[[cases]]` | Yes | | Case identifier shown in diffs and the summary. |
+| `input` | `[[cases]]` | Yes | | User prompt sent to both baseline and candidate. |
+| `assert` | `[[cases]]` | No | `[]` | Assertions evaluated on both outputs. |
 
-### Supported Assertions
+### Assertions
 
-* `valid_json` — Fails if the response is not valid JSON.
-* `contains:<text>` — Fails if `<text>` is missing from the response.
-* `not_contains:<text>` — Fails if `<text>` appears in the response.
+| Assertion | Passes when |
+| :--- | :--- |
+| `valid_json` | the response parses as JSON |
+| `contains:<text>` | the response contains `<text>` |
+| `not_contains:<text>` | the response does not contain `<text>` |
 
----
-
-## CLI Reference
+## CLI
 
 ```text
-elarith init [PATH]          Create a starter elarith.toml (default: ./elarith.toml)
-elarith run [OPTIONS]        Run baseline vs. candidate evaluation
-  -c, --config PATH          Path to TOML config (default: elarith.toml)
-  -e, --export PATH          Write Markdown summary table to PATH
-  --demo                     Run offline sample comparison with zero API keys
+elarith init [PATH]        Create a starter elarith.toml (default: ./elarith.toml)
+elarith run [OPTIONS]      Run baseline vs. candidate
+  -c, --config PATH        Path to TOML config (default: elarith.toml)
+  -e, --export PATH        Write a Markdown report to PATH
+  --demo                   Run the offline sample suite (no API keys)
 ```
 
-### Exit Codes (CI-Ready)
+### Exit codes
 
 | Code | Meaning |
 | :---: | :--- |
-| `0` | All candidate test cases passed assertions. |
-| `1` | One or more candidate test cases failed (or errored). |
-| `2` | Invalid or missing `elarith.toml` configuration. |
+| `0` | All candidate cases passed. |
+| `1` | At least one candidate case failed or errored. |
+| `2` | Missing or invalid config. |
 
-### Using Elarith in GitHub Actions
+## Use in CI
 
 Gate prompt changes on every pull request:
 
 ```yaml
-- name: Run prompt regression suite
-  env:
-    OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-  run: uvx elarith run --config elarith.toml --export report.md
+name: prompt-check
+on: [pull_request]
+
+jobs:
+  elarith:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Run prompt regression suite
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: uvx elarith run --config elarith.toml --export report.md
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: elarith-report
+          path: report.md
 ```
 
----
+## How it works
 
-## Architecture
+```text
+elarith.toml -> runner (async, parallel, LiteLLM) -> assertions -> renderer (Rich diff + summary) -> Markdown export
+```
 
 ```text
 src/elarith/
-├── cli.py          # Typer CLI entrypoints (`init`, `run`, `--demo`, `--export`)
-├── config.py       # Pydantic schema and TOML loader
-├── runner.py       # Async parallel execution via LiteLLM, timing, and cost tracking
-├── assertions.py   # Deterministic checks (`valid_json`, `contains`, `not_contains`)
-├── renderer.py     # Word-level Rich terminal diffs, summary table, and Markdown export
-└── demo.py         # Zero-config offline sample suite
+├── cli.py          Typer entrypoints: init, run, --demo, --export
+├── config.py       Pydantic v2 schema and TOML loader
+├── runner.py       Async execution, latency timing, cost tracking
+├── assertions.py   valid_json, contains, not_contains
+├── renderer.py     Word-level Rich diffs, summary table, Markdown export
+└── demo.py         Offline sample suite
 ```
+
+## Future Developments
+
+- [ ] Show which assertion failed, and why
+- [ ] More assertions: `json_keys`, `regex`, max latency, max cost
+- [ ] Dataset input from `.jsonl` and `.csv`
+- [ ] `--json` output for scripting
+
+Missing something you need? [Open an issue](https://github.com/santhoshsharrma/elarith/issues).
 
 ## Development
 
-Requires **Python 3.11+** and [`uv`](https://docs.astral.sh/uv/).
+Requires Python 3.11+ and [`uv`](https://docs.astral.sh/uv/).
 
 ```bash
-git clone [https://github.com/santhoshsharrma/elarith.git](https://github.com/santhoshsharrma/elarith.git)
+git clone https://github.com/santhoshsharrma/elarith.git
 cd elarith
 uv sync
 uv run pytest
 uv run elarith run --demo
 ```
 
+PRs are welcome. Please include a test with any behavior change.
+
 ## License
 
-MIT
+[MIT](https://github.com/santhoshsharrma/elarith/blob/main/LICENSE)
