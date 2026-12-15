@@ -26,6 +26,12 @@ uvx elarith run --demo
 
 The demo runs a bundled sample suite through the real assertion, diff, and export pipeline. The baseline fails (it promises a "guaranteed" refund and replies in plain text instead of JSON); the candidate passes.
 
+```text
+Case            Baseline                         Candidate   Latency Δ   Cost Δ
+refund_policy   FAIL (not_contains:guaranteed)   PASS        -210 ms     -$0.000230
+billing_error   FAIL (valid_json)                PASS        -145 ms     -$0.000180
+```
+
 ## Why Elarith
 
 Edit a system prompt or swap a model and things break quietly: JSON formatting drifts, latency doubles, an answer starts promising things it shouldn't. Pasting into a chat UI and eyeballing it doesn't catch that.
@@ -34,6 +40,7 @@ Elarith runs the same test cases against a **baseline** and a **candidate** in p
 
 - **Word-level output diffs**, side by side
 - **Deterministic assertions** on every output (no LLM-as-judge, so results are reproducible and free)
+- **Inline failure reasons**: `FAIL (not_contains:guaranteed)` tells you exactly which rule broke, and API/runtime problems show as `ERROR`, not `FAIL`
 - **Latency and cost deltas** per case
 - **A non-zero exit code** when the candidate fails, so CI can block the merge
 - **A Markdown report** you can paste into a PR
@@ -130,7 +137,7 @@ elarith run [OPTIONS]      Run baseline vs. candidate
 | Code | Meaning |
 | :---: | :--- |
 | `0` | All candidate cases passed. |
-| `1` | At least one candidate case failed or errored. |
+| `1` | At least one candidate case failed an assertion or errored. |
 | `2` | Missing or invalid config. |
 
 ## Use in CI
@@ -175,9 +182,8 @@ src/elarith/
 └── demo.py         Offline sample suite
 ```
 
-## Future Developments
+## Roadmap
 
-- [ ] Show which assertion failed, and why
 - [ ] More assertions: `json_keys`, `regex`, max latency, max cost
 - [ ] Dataset input from `.jsonl` and `.csv`
 - [ ] `--json` output for scripting
