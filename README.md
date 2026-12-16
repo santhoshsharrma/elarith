@@ -119,6 +119,7 @@ assert = ["valid_json"]
 | Assertion | Passes when |
 | :--- | :--- |
 | `valid_json` | the response parses as JSON |
+| `json_keys:<k1,k2>` | the response is a JSON object with all the listed top-level keys |
 | `contains:<text>` | the response contains `<text>` |
 | `not_contains:<text>` | the response does not contain `<text>` |
 
@@ -184,7 +185,7 @@ src/elarith/
 
 ## Roadmap
 
-- [ ] More assertions: `json_keys`, `regex`, max latency, max cost
+- [ ] More assertions: `regex`, max latency, max cost
 - [ ] Dataset input from `.jsonl` and `.csv`
 - [ ] `--json` output for scripting
 
